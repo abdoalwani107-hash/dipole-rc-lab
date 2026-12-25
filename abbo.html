@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="theme-color" content="#070d1f" />
+  <title>مختبر ثنائي القطب RC — Dipôle RC</title>
+  <style>
+    :root {
+      --bg: #070d1f;
+      --surface: #0f172e;
+      --card: #131f3d;
+      --line: #273b6e;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --charge: #22c55e;
+      --discharge: #f59e0b;
+      --current: #fb7185;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: radial-gradient(circle at top, #101c3d 0%, var(--bg) 60%);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+    }
+
+    .app {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: clamp(1.05rem, 2.2vw, 1.4rem);
+      letter-spacing: 0.2px;
+    }
+
+    .brand p {
+      margin: 3px 0 0;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button, select {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px 13px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    button:hover, select:hover { border-color: var(--accent); }
+    button:active { transform: scale(0.98); }
+
+    button.primary {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      border-color: #7dd3fc;
+      font-weight: 600;
+    }
+
+    .params {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px 16px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+    }
+
+    .param {
+      background: rgba(19, 31, 61, 0.65);
+      border: 1px solid rgba(56, 189, 248, 0.16);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .param label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.86rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .param strong { color: var(--text); font-variant-numeric: tabular-nums; }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 10px;
+    }
+
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .kpi span { display: block; font-size: 0.78rem; color: var(--muted); }
+    .kpi b { display: block; margin-top: 4px; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.05fr 1.15fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .panel-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.92rem;
+      color: var(--muted);
+      padding: 0 4px;
+    }
+
+    .canvas-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      min-height: 240px;
+      background: #050914;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid #1e2f57;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      padding: 0 4px;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-left: 5px;
+      vertical-align: middle;
+    }
+
+    .formulas {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 10px;
+      font-size: 0.9rem;
+    }
+
+    .formula-item {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 10px 12px;
+      border-right: 3px solid var(--accent);
+    }
+
+    .formula-item code {
+      display: block;
+      margin-top: 4px;
+      color: #bae6fd;
+      direction: ltr;
+      text-align: left;
+      font-size: 0.88rem;
+    }
+
+    .error-banner {
+      display: none;
+      background: #450a0a;
+      border: 1px solid #f87171;
+      color: #fecaca;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-family: monospace;
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div id="errBanner" class="error-banner"></div>
+
+    <header class="topbar">
+      <div class="brand">
+        <h1>مختبر ثنائي القطب RC (Dipôle RC)</h1>
+        <p>محاكاة تفاعلية متجاوبة للثانية باك علوم فيزيائية (2BAC PC BIOF)</p>
+      </div>
+      <div class="controls">
+        <button id="playBtn" class="primary">إيقاف مؤقت</button>
+        <button id="resetBtn">إعادة ضبط</button>
+        <select id="modeSel" aria-label="وضع التشغيل">
+          <option value="charge">شحن (Charge)</option>
+          <option value="discharge">تفريغ (Décharge)</option>
+        </select>
+        <select id="speedSel" aria-label="سرعة الزمن">
+          <option value="0.5">0.5×</option>
+          <option value="1" selected>1×</option>
+          <option value="2">2×</option>
+          <option value="4">4×</option>
+        </select>
+      </div>
+    </header>
+
+    <section class="params">
+      <div class="param">
+        <label><span>المقاومة R</span><strong id="rVal">1000 Ω</strong></label>
+        <input id="rRange" type="range" min="200" max="5000" step="100" value="1000" />
+      </div>
+      <div class="param">
+        <label><span>السعة C</span><strong id="cVal">1000 µF</strong></label>
+        <input id="cRange" type="range" min="200" max="3000" step="100" value="1000" />
+      </div>
+      <div class="param">
+        <label><span>توتر المولد E</span><strong id="eVal">12.0 V</strong></label>
+        <input id="eRange" type="range" min="3" max="24" step="1" value="12" />
+      </div>
+    </section>
+
+    <section class="kpis">
+      <div class="kpi"><span>ثابتة الزمن τ = R·C</span><b id="kpiTau">1.00 s</b></div>
+      <div class="kpi"><span>الزمن t</span><b id="kpiT">0.00 s</b></div>
+      <div class="kpi"><span>توتر المكثف uC(t)</span><b id="kpiUc">0.00 V</b></div>
+      <div class="kpi"><span>شدة التيار i(t)</span><b id="kpiI">0.00 mA</b></div>
+      <div class="kpi"><span>الطاقة المخزونة Ee</span><b id="kpiEe">0.00 mJ</b></div>
+    </section>
+
+    <main class="grid">
+      <section class="panel">
+        <div class="panel-title">
+          <span>الدارة الكهربائية وحركة الشحنات</span>
+          <span id="stateBadge">شحن</span>
+        </div>
+        <div class="canvas-box">
+          <canvas id="circuitCanvas"></canvas>
+        </div>
+        <div class="legend">
+          <span><i class="dot" style="background:#38bdf8"></i>المكثف C</span>
+          <span><i class="dot" style="background:#22c55e"></i>مسار الشحن</span>
+          <span><i class="dot" style="background:#f59e0b"></i>مسار التفريغ</span>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-title">
+          <span>المنحنيات الزمنية (Oscilloscope)</span>
+          <span>النافذة: 5τ</span>
+        </div>
+        <div class="canvas-box">
+          <canvas id="plotCanvas"></canvas>
+        </div>
+        <div class="legend">
+          <span><i class="dot" style="background:#38bdf8"></i>uC(t) [V]</span>
+          <span><i class="dot" style="background:#fb7185"></i>|i(t)| × R [V]</span>
+          <span><i class="dot" style="background:#facc15"></i>العتبة 0.63E / 0.37E</span>
+        </div>
+      </section>
+    </main>
+
+    <section class="formulas">
+      <div class="formula-item">
+        <span>قانون إضافية التوترات</span>
+        <code>uC + uR = E  ⇒  RC(duC/dt) + uC = E</code>
+      </div>
+      <div class="formula-item">
+        <span>حل المعادلة التفاضلية</span>
+        <code id="solFormula">uC(t) = E(1 - exp(-t/τ))</code>
+      </div>
+      <div class="formula-item">
+        <span>التيار والطاقة المخزونة</span>
+        <code>i = C(duC/dt) ,  Ee = ½·C·uC²</code>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      const errBanner = document.getElementById("errBanner");
+      function showError(msg) {
+        errBanner.style.display = "block";
+        errBanner.textContent = "تنبيه تقني: " + msg;
+      }
+      window.addEventListener("error", (ev) => showError(ev.message + " (السطر " + ev.lineno + ")"));
+
+      const circuitCanvas = document.getElementById("circuitCanvas");
+      const plotCanvas = document.getElementById("plotCanvas");
+      const cCtx = circuitCanvas.getContext("2d");
+      const pCtx = plotCanvas.getContext("2d");
+
+      const playBtn = document.getElementById("playBtn");
+      const resetBtn = document.getElementById("resetBtn");
+      const modeSel = document.getElementById("modeSel");
+      const speedSel = document.getElementById("speedSel");
+      const rRange = document.getElementById("rRange");
+      const cRange = document.getElementById("cRange");
+      const eRange = document.getElementById("eRange");
+
+      const rVal = document.getElementById("rVal");
+      const cVal = document.getElementById("cVal");
+      const eVal = document.getElementById("eVal");
+      const stateBadge = document.getElementById("stateBadge");
+      const solFormula = document.getElementById("solFormula");
+
+      const kpiTau = document.getElementById("kpiTau");
+      const kpiT = document.getElementById("kpiT");
+      const kpiUc = document.getElementById("kpiUc");
+      const kpiI = document.getElementById("kpiI");
+      const kpiEe = document.getElementById("kpiEe");
+
+      let running = true;
+      let t = 0;
+      let startUc = 0;
+      let lastFrame = performance.now();
+      let carrierPhase = 0;
+
+      function fitCanvas(canvas, ctx) {
+        const rect = canvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(240, Math.round(rect.width * dpr));
+        const h = Math.max(180, Math.round(rect.height * dpr));
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { w: rect.width, h: rect.height };
+      }
+
+      function getParams() {
+        const R = Number(rRange.value);
+        const C = Number(cRange.value) * 1e-6;
+        const E = Number(eRange.value);
+        const tau = Math.max(0.05, R * C);
+        return { R, C, E, tau };
+      }
+
+      function computeState(timeSec, params, mode) {
+        const { R, C, E, tau } = params;
+        const decay = Math.exp(-timeSec / tau);
+        let uC, iAmp;
+        if (mode === "charge") {
+          uC = startUc + (E - startUc) * (1 - decay);
+          iAmp = ((E - startUc) / R) * decay;
+        } else {
+          uC = startUc * decay;
+          iAmp = -(startUc / R) * decay;
+        }
+        const Ee = 0.5 * C * uC * uC;
+        return { uC, iAmp, Ee };
+      }
+
+      function syncLabels() {
+        const { R, C, E, tau } = getParams();
+        const mode = modeSel.value;
+        rVal.textContent = R + " Ω";
+        cVal.textContent = Math.round(C * 1e6) + " µF";
+        eVal.textContent = E.toFixed(1) + " V";
+        kpiTau.textContent = tau.toFixed(2) + " s";
+        stateBadge.textContent = mode === "charge" ? "شحن (K → 1)" : "تفريغ (K → 2)";
+        stateBadge.style.color = mode === "charge" ? "#4ade80" : "#fbbf24";
+        solFormula.textContent = mode === "charge"
+          ? "uC(t) = E·(1 - exp(-t/τ))"
+          : "uC(t) = U0·exp(-t/τ)";
+      }
+
+      function switchMode(newMode) {
+        const params = getParams();
+        const prev = computeState(t, params, modeSel.value);
+        startUc = prev.uC;
+        modeSel.value = newMode;
+        t = 0;
+        syncLabels();
+      }
+
+      function resetSim() {
+        t = 0;
+        startUc = modeSel.value === "discharge" ? Number(eRange.value) : 0;
+        syncLabels();
+      }
+
+      playBtn.addEventListener("click", () => {
+        running = !running;
+        playBtn.textContent = running ? "إيقاف مؤقت" : "تشغيل";
+      });
+
+      resetBtn.addEventListener("click", resetSim);
+      modeSel.addEventListener("change", () => switchMode(modeSel.value));
+      speedSel.addEventListener("change", () => {});
+      rRange.addEventListener("input", syncLabels);
+      cRange.addEventListener("input", syncLabels);
+      eRange.addEventListener("input", () => {
+        if (modeSel.value === "discharge" && t === 0) startUc = Number(eRange.value);
+        syncLabels();
+      });
+
+      window.addEventListener("resize", () => {
+        fitCanvas(circuitCanvas, cCtx);
+        fitCanvas(plotCanvas, pCtx);
+      });
+
+      function drawCircuit(params, state) {
+        const { w, h } = fitCanvas(circuitCanvas, cCtx);
+        const mode = modeSel.value;
+        const pad = Math.min(28, w * 0.06);
+        const left = pad + 18;
+        const right = w - pad - 18;
+        const top = pad + 26;
+        const bottom = h - pad - 12;
+        const midX = (left + right) / 2;
+
+        cCtx.clearRect(0, 0, w, h);
+
+        // الإطار الرئيسي للدارة
+        cCtx.strokeStyle = mode === "charge" ? "#22c55e" : "#f59e0b";
+        cCtx.lineWidth = 3;
+        cCtx.strokeRect(left, top, right - left, bottom - top);
+
+        // المقاومة R في الأعلى
+        const rw = Math.min(110, (right - left) * 0.28);
+        cCtx.fillStyle = "#0f172e";
+        cCtx.fillRect(midX - rw / 2, top - 16, rw, 32);
+        cCtx.strokeStyle = "#94a3b8";
+        cCtx.lineWidth = 2;
+        cCtx.strokeRect(midX - rw / 2, top - 16, rw, 32);
+        cCtx.fillStyle = "#f8fafc";
+        cCtx.font = "600 13px system-ui, sans-serif";
+        cCtx.textAlign = "center";
+        cCtx.fillText("R = " + params.R + " Ω", midX, top + 5);
+
+        // المكثف C على اليمين (في RTL يظهر بوضوح)
+        const capY = (top + bottom) / 2;
+        const chargeRatio = Math.max(0, Math.min(1, state.uC / Math.max(1, params.E)));
+        cCtx.fillStyle = "rgba(56, 189, 248," + (0.12 + chargeRatio * 0.65) + ")";
+        cCtx.fillRect(right - 14, capY - 26, 28, 52);
+
+        cCtx.strokeStyle = "#38bdf8";
+        cCtx.lineWidth = 4;
+        cCtx.beginPath();
+        cCtx.moveTo(right - 22, capY - 28); cCtx.lineTo(right + 22, capY - 28);
+        cCtx.moveTo(right - 22, capY + 28); cCtx.lineTo(right + 22, capY + 28);
+        cCtx.stroke();
+
+        cCtx.fillStyle = "#7dd3fc";
+        cCtx.font = "600 12px system-ui, sans-serif";
+        cCtx.fillText("C (" + Math.round(chargeRatio * 100) + "%)", right - 2, capY + 48);
+
+        // المولد E على اليسار
+        const genY = (top + bottom) / 2;
+        cCtx.fillStyle = mode === "charge" ? "#14532d" : "#451a03";
+        cCtx.beginPath();
+        cCtx.arc(left, genY, 22, 0, Math.PI * 2);
+        cCtx.fill();
+        cCtx.strokeStyle = mode === "charge" ? "#4ade80" : "#fbbf24";
+        cCtx.lineWidth = 2.5;
+        cCtx.stroke();
+        cCtx.fillStyle = "#f8fafc";
+        cCtx.fillText(mode === "charge" ? "E" : "0V", left, genY + 5);
+
+        // نقاط متحركة تمثل حركة التيار
+        const speedNorm = Math.min(1, Math.abs(state.iAmp) * params.R / Math.max(1, params.E));
+        if (speedNorm > 0.02) {
+          const perim = 2 * ((right - left) + (bottom - top));
+          const count = 14;
+          cCtx.fillStyle = "#f8fafc";
+          for (let k = 0; k < count; k++) {
+            const d = ((carrierPhase * 120 + (k / count) * perim) % perim + perim) % perim;
+            let px, py;
+            if (d < right - left) { px = left + d; py = top; }
+            else if (d < (right - left) + (bottom - top)) { px = right; py = top + (d - (right - left)); }
+            else if (d < 2 * (right - left) + (bottom - top)) { px = right - (d - (right - left) - (bottom - top)); py = bottom; }
+            else { px = left; py = bottom - (d - 2 * (right - left) - (bottom - top)); }
+            cCtx.beginPath();
+            cCtx.arc(px, py, 3.2, 0, Math.PI * 2);
+            cCtx.fill();
+          }
+        }
+      }
+
+      function drawPlot(params, state) {
+        const { w, h } = fitCanvas(plotCanvas, pCtx);
+        const padL = 44;
+        const padR = 16;
+        const padT = 18;
+        const padB = 30;
+        const pw = w - padL - padR;
+        const ph = h - padT - padB;
+        const horizon = 5 * params.tau;
+        const maxV = Math.max(params.E, 12) * 1.15;
+
+        pCtx.clearRect(0, 0, w, h);
+
+        // شبكة خفيفة
+        pCtx.strokeStyle = "rgba(148, 163, 184, 0.16)";
+        pCtx.lineWidth = 1;
+        for (let i = 0; i <= 4; i++) {
+          const y = padT + (i / 4) * ph;
+          pCtx.beginPath(); pCtx.moveTo(padL, y); pCtx.lineTo(padL + pw, y); pCtx.stroke();
+        }
+        for (let j = 0; j <= 5; j++) {
+          const x = padL + (j / 5) * pw;
+          pCtx.beginPath(); pCtx.moveTo(x, padT); pCtx.lineTo(x, padT + ph); pCtx.stroke();
+        }
+
+        // خط العتبة 0.63E أو 0.37E
+        const threshRatio = modeSel.value === "charge" ? 0.63 : 0.37;
+        const threshY = padT + ph - ((threshRatio * params.E) / maxV) * ph;
+        pCtx.setLineDash([5, 5]);
+        pCtx.strokeStyle = "rgba(250, 204, 21, 0.7)";
+        pCtx.beginPath(); pCtx.moveTo(padL, threshY); pCtx.lineTo(padL + pw, threshY); pCtx.stroke();
+        pCtx.setLineDash([]);
+
+        // منحنى uC(t)
+        const steps = 160;
+        pCtx.strokeStyle = "#38bdf8";
+        pCtx.lineWidth = 2.6;
+        pCtx.beginPath();
+        for (let s = 0; s <= steps; s++) {
+          const ts = (s / steps) * horizon;
+          const st = computeState(ts, params, modeSel.value);
+          const x = padL + (ts / horizon) * pw;
+          const y = padT + ph - (st.uC / maxV) * ph;
+          if (s === 0) pCtx.moveTo(x, y); else pCtx.lineTo(x, y);
+        }
+        pCtx.stroke();
+
+        // منحنى |i(t)| * R
+        pCtx.strokeStyle = "#fb7185";
+        pCtx.lineWidth = 2;
+        pCtx.beginPath();
+        for (let s = 0; s <= steps; s++) {
+          const ts = (s / steps) * horizon;
+          const st = computeState(ts, params, modeSel.value);
+          const scaled = Math.abs(st.iAmp) * params.R;
+          const x = padL + (ts / horizon) * pw;
+          const y = padT + ph - (scaled / maxV) * ph;
+          if (s === 0) pCtx.moveTo(x, y); else pCtx.lineTo(x, y);
+        }
+        pCtx.stroke();
+
+        // النقطة الحالية
+        const curX = padL + Math.min(1, t / horizon) * pw;
+        const curY = padT + ph - (state.uC / maxV) * ph;
+        pCtx.fillStyle = "#facc15";
+        pCtx.beginPath();
+        pCtx.arc(curX, curY, 5, 0, Math.PI * 2);
+        pCtx.fill();
+
+        // تسميات المحاور
+        pCtx.fillStyle = "#94a3b8";
+        pCtx.font = "11px system-ui, sans-serif";
+        pCtx.textAlign = "right";
+        pCtx.fillText(maxV.toFixed(0) + "V", padL - 6, padT + 10);
+        pCtx.fillText("0V", padL - 6, padT + ph);
+        pCtx.textAlign = "center";
+        pCtx.fillText("τ", padL + pw / 5, padT + ph + 18);
+        pCtx.fillText("3τ", padL + (3 * pw) / 5, padT + ph + 18);
+        pCtx.fillText("5τ", padL + pw, padT + ph + 18);
+      }
+
+      function frame(now) {
+        const dt = Math.min(0.08, (now - lastFrame) / 1000);
+        lastFrame = now;
+
+        const params = getParams();
+        const speed = Number(speedSel.value);
+        const horizon = 5 * params.tau;
+
+        if (running) {
+          t += dt * speed;
+          const dir = modeSel.value === "charge" ? 1 : -1;
+          carrierPhase += dt * speed * dir;
+          if (t > horizon) t = horizon;
+        }
+
+        const state = computeState(t, params, modeSel.value);
+
+        kpiT.textContent = t.toFixed(2) + " s";
+        kpiUc.textContent = state.uC.toFixed(2) + " V";
+        kpiI.textContent = (state.iAmp * 1000).toFixed(2) + " mA";
+        kpiEe.textContent = (state.Ee * 1000).toFixed(2) + " mJ";
+
+        drawCircuit(params, state);
+        drawPlot(params, state);
+
+        requestAnimationFrame(frame);
+      }
+
+      syncLabels();
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
